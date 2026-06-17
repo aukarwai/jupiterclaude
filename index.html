@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>JUPITER · 1000PEPE</title>
+<style>
+:root{
+  --bg:#0a0c16; --bg2:#0e1120; --panel:#12182b; --line:#1f2740;
+  --ink:#e9ecf7; --dim:#8b93ad; --faint:#5b6480;
+  --amber:#ffb24d; --amber-d:#7a5520; --cyan:#3fd6c4; --rose:#ff6b81; --violet:#9b8cff;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  --sans:-apple-system,"SF Pro Text",system-ui,Segoe UI,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(120% 80% at 50% -10%,#141a30 0%,var(--bg) 55%);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{padding:max(10px,env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom))}
+.wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.panel{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:14px}
+
+/* header */
+.head{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:baseline;gap:8px}
+.brand b{font-size:18px;letter-spacing:.32em;font-weight:700}
+.brand .ringo{color:var(--amber)}
+.badge{font-family:var(--mono);font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim);display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.badge.live .dot{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.badge.connecting .dot{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:pulse 1s infinite}
+.badge.bad .dot{background:var(--rose)}
+@keyframes pulse{50%{opacity:.3}}
+
+/* price block */
+.pxrow{display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px}
+.px{font-family:var(--mono);font-size:40px;font-weight:600;line-height:1;letter-spacing:-.01em}
+.sub{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.chg{font-family:var(--mono);font-size:16px;font-weight:600;text-align:right}
+.up{color:var(--cyan)} .down{color:var(--rose)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.stat{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:10px;padding:7px 8px}
+.stat .k{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.stat .v{font-family:var(--mono);font-size:13px;margin-top:3px}
+
+/* lifecycle rail (signature) */
+.rail{position:relative;display:flex;justify-content:space-between;padding:6px 4px 2px}
+.rail::before{content:"";position:absolute;left:34px;right:34px;top:24px;height:2px;background:linear-gradient(90deg,var(--violet),var(--amber),var(--cyan),var(--faint));opacity:.25}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;width:25%;z-index:1}
+.orb{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:var(--bg2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;color:var(--dim);transition:all .5s}
+.node .nm{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.node .pc{font-family:var(--mono);font-size:11px;color:var(--ink)}
+
+/* imminence bars */
+.bar{display:flex;align-items:center;gap:9px;margin:9px 0}
+.bar .h{font-family:var(--mono);font-size:11px;color:var(--dim);width:30px;text-align:right}
+.track{flex:1;height:10px;background:rgba(255,255,255,.04);border-radius:6px;overflow:hidden}
+.fill{height:100%;width:0;border-radius:6px;transition:width .5s,background .5s}
+.bar .v{font-family:var(--mono);font-size:11px;width:34px;text-align:right}
+.bar.key .h,.bar.key .v{color:var(--amber)}
+.bartag{font-size:9px;color:var(--amber);letter-spacing:.06em}
+
+/* direction gauge */
+.gauge{position:relative;height:34px;border-radius:10px;margin:10px 0 6px;background:linear-gradient(90deg,var(--rose) 0%,#3a2030 32%,#1a2030 50%,#19302e 68%,var(--cyan) 100%);opacity:.85}
+.needle{position:absolute;top:-5px;width:3px;height:44px;background:var(--ink);border-radius:2px;box-shadow:0 0 10px rgba(255,255,255,.6);transition:left .5s;transform:translateX(-50%)}
+.gends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.dirline{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
+.dirbig{font-family:var(--mono);font-size:22px;font-weight:600}
+.conf{font-size:11px;color:var(--dim)}
+
+/* signal banner */
+.signal{border-radius:14px;padding:13px 14px;border:1px solid var(--line);background:var(--bg2);display:flex;align-items:center;justify-content:space-between;transition:all .4s}
+.signal .s1{font-size:15px;font-weight:700;letter-spacing:.02em}
+.signal .s2{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:3px;max-width:230px}
+.signal.long{border-color:var(--cyan);background:linear-gradient(90deg,rgba(63,214,196,.12),var(--bg2))}
+.signal.short{border-color:var(--rose);background:linear-gradient(90deg,rgba(255,107,129,.12),var(--bg2))}
+.signal.armed{border-color:var(--amber)}
+.statepill{font-family:var(--mono);font-size:10px;padding:5px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+
+/* chart */
+canvas{width:100%;height:140px;display:block}
+.post{display:flex;justify-content:space-between;align-items:center}
+.post .v{font-family:var(--mono);font-size:13px}
+.feedline{font-family:var(--mono);font-size:11px;color:var(--dim);text-align:center;padding:2px}
+.feedline.ok{color:var(--cyan)} .feedline.connecting{color:var(--amber)} .feedline.bad{color:var(--rose)}
+.foot{font-size:9px;color:var(--faint);text-align:center;line-height:1.5}
+.foot b{color:var(--dim)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="panel">
+    <div class="head">
+      <div class="brand"><b>JUPITER<span class="ringo">·</span></b><span class="sub">1000PEPEUSDT</span></div>
+      <div id="badge" class="badge"><span class="dot"></span><span id="badgeTxt">starting</span></div>
+    </div>
+    <div class="pxrow">
+      <div><div class="px mono" id="px">—</div><div class="sub" id="myt">MYT —</div></div>
+      <div><div class="chg mono" id="chg">—</div><div class="sub">24h</div></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">24h High</div><div class="v mono" id="hi">—</div></div>
+      <div class="stat"><div class="k">24h Low</div><div class="v mono" id="lo">—</div></div>
+      <div class="stat"><div class="k">Tick Δ</div><div class="v mono" id="tick">—</div></div>
+      <div class="stat"><div class="k">State</div><div class="v mono" id="state" style="font-size:11px">—</div></div>
+    </div>
+  </div>
+
+  <div id="signal" class="signal">
+    <div><div class="s1" id="sig1">Warming up</div><div class="s2" id="sig2">collecting candle history…</div></div>
+    <div class="statepill" id="armpill">—</div>
+  </div>
+
+  <div class="panel">
+    <div class="lbl">Lifecycle</div>
+    <div class="rail">
+      <div class="node"><div class="orb" id="orbL">L</div><div class="nm">Lead</div><div class="pc mono" id="pcL">—</div></div>
+      <div class="node"><div class="orb" id="orbP">P</div><div class="nm">Pre</div><div class="pc mono" id="pcP">—</div></div>
+      <div class="node"><div class="orb" id="orbA">A</div><div class="nm">Actual</div><div class="pc mono" id="pcA">—</div></div>
+      <div class="node"><div class="orb" id="orbO">O</div><div class="nm">Post</div><div class="pc mono" id="pcO">~53%</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="lbl">Imminence · P(1% move within)</div>
+    <div class="bar"><div class="h mono">5m</div><div class="track"><div class="fill" id="f5"></div></div><div class="v mono" id="v5">—</div></div>
+    <div class="bar key"><div class="h mono">13m</div><div class="track"><div class="fill" id="f13"></div></div><div class="v mono" id="v13">—</div></div>
+    <div class="bartag" id="armTag">&nbsp;</div>
+    <div class="bar"><div class="h mono">30m</div><div class="track"><div class="fill" id="f30"></div></div><div class="v mono" id="v30">—</div></div>
+    <div class="bar"><div class="h mono">45m</div><div class="track"><div class="fill" id="f45"></div></div><div class="v mono" id="v45">—</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="lbl">Direction · which side first (calibrated)</div>
+    <div class="gauge"><div class="needle" id="needle" style="left:50%"></div></div>
+    <div class="gends"><span>◄ DOWN</span><span>UP ►</span></div>
+    <div class="dirline"><div class="dirbig mono" id="dirBig">—</div><div class="conf" id="dirConf">awaiting data</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="lbl">Tape · last 120m <span id="chTime" style="float:right;color:var(--faint)"></span></div>
+    <canvas id="chart" width="900" height="280"></canvas>
+    <div class="post" style="margin-top:8px">
+      <div class="lbl">Post-state bias</div>
+      <div class="v mono" id="postTxt" style="color:var(--dim)">context only · not predictive (AUC 0.51)</div>
+    </div>
+  </div>
+
+  <div class="feedline" id="feed">connecting…</div>
+  <div class="foot">
+    Jupiter scores the 1-minute tape live · OOS AUC — timing <b id="aTime">·</b>, direction <b id="aDir">·</b><br>
+    A calibrated ~60% directional edge on its best setups — an edge, not a guarantee. Trade your own risk.
+  </div>
+</div>
+
+<script>
+const M = {"symbol": "1000PEPEUSDT", "point": 1e-07, "entropy_edges": [-0.0009834524958997972, -0.00025941458920171305, 0.0002611920822598426, 0.0009748638574078335], "eff58_median": 0.10469313701468458, "arrival": {"5": {"features": ["atr_ratio", "rv58", "eff58", "entropy58", "abs_flow58", "abs_ret13", "abs_ret58", "bandwidth", "sess_Asia", "sess_EU", "sess_EU-US overlap", "sess_US"], "intercept": -3.3994920074065957, "coef": [-0.1926792423191491, 1.0141286422289106, 0.1637953801817713, -0.12388245051538593, -0.15488001629853582, 0.39915132571707135, 0.1834941857101946, -0.07181441458455605, 0.01590661273849308, 0.03740920831418096, 0.19348731374591466, -0.0011780113638730576], "mean": [1.017256877824827, 0.0015082263576083569, 0.12340715737364548, 1.4921381533420828, 0.05983387413535221, 0.004096638971879456, 0.008482598173038418, 0.018524479629843573, 0.40336134453781514, 0.25210084033613445, 0.14705882352941177, 0.046218487394957986], "scale": [0.2482728245094099, 0.0013100163292508401, 0.09280798604600331, 0.11480548150651661, 0.04837591788466264, 0.006078912086443987, 0.011487368350068307, 0.0187383792557066, 0.4905720846812293, 0.4342188464819355, 0.35416454643590334, 0.2099579453565537], "auc": 0.869}, "13": {"features": ["atr_ratio", "rv58", "eff58", "entropy58", "abs_flow58", "abs_ret13", "abs_ret58", "bandwidth", "sess_Asia", "sess_EU", "sess_EU-US overlap", "sess_US"], "intercept": -1.9052812511025288, "coef": [-0.23078968286029522, 1.532524816283397, -0.011929073451586052, 0.04613162938837669, -0.09666924664947332, 0.3738217090823974, 0.32939955324200987, -0.10159196561605237, 0.018866866703879957, 0.02851940463920735, 0.19798005413949446, -0.012632004585429879], "mean": [1.0167998361672161, 0.0015057518782365528, 0.12339890282930198, 1.4921316236011188, 0.05989172079222838, 0.004093937412902599, 0.008468005570074648, 0.018494243271365583, 0.40609137055837563, 0.25380710659898476, 0.1412859560067682, 0.046531302876480544], "scale": [0.24820524791990797, 0.0013107586351616468, 0.0928237993420627, 0.11478369878141087, 0.04841032264973465, 0.00608441082026554, 0.011487922289007043, 0.018753238734794286, 0.49110199482067074, 0.4351885329817792, 0.3483162853534916, 0.21063271523904634], "auc": 0.833}, "30": {"features": ["atr_ratio", "rv58", "eff58", "entropy58", "abs_flow58", "abs_ret13", "abs_ret58", "bandwidth", "sess_Asia", "sess_EU", "sess_EU-US overlap", "sess_US"], "intercept": -0.5666977053736185, "coef": [-0.2930248150564894, 1.8074954525455815, -0.16480097991875425, 0.14937920316905315, -0.07615873404156129, 0.3408065659599588, 0.5817860422784178, -0.12410376418116323, 0.007479570421312916, 0.024193777412190327, 0.22743035519700552, -0.008553128859512635], "mean": [1.015195299030771, 0.0014998120625555962, 0.12342324900492939, 1.4921389733895194, 0.060028046087383505, 0.004082855438410556, 0.008435096362061434, 0.018422377112402757, 0.41201716738197425, 0.2575107296137339, 0.12875536480686695, 0.04721030042918455], "scale": [0.24753372427953568, 0.0013122647726691234, 0.09282666576851635, 0.11479461971613797, 0.048482938484870536, 0.0060973623931807755, 0.011478721598438225, 0.018774215493858055, 0.4921981523377954, 0.4372630258183311, 0.33492897879855715, 0.21208839657794895], "auc": 0.804}, "45": {"features": ["atr_ratio", "rv58", "eff58", "entropy58", "abs_flow58", "abs_ret13", "abs_ret58", "bandwidth", "sess_Asia", "sess_EU", "sess_EU-US overlap", "sess_US"], "intercept": 0.08548384426512713, "coef": [-0.3182584700956512, 1.9432333519508325, -0.19688633241648587, 0.17783349368971577, -0.07291659997161204, 0.3131316014524507, 0.638147257976509, -0.12176962308687451, -0.011117905609417547, 0.019221948247976687, 0.24805532465683183, -0.006255779371076603], "mean": [1.0130887062994889, 0.0014940220283052796, 0.12343366481829093, 1.492196054628392, 0.06016652597567947, 0.0040670090804555995, 0.008400405793616545, 0.01835161608735241, 0.41739130434782606, 0.2608695652173913, 0.11739130434782609, 0.04782608695652174], "scale": [0.24632813934318523, 0.0013141873162237686, 0.09284916930732612, 0.114783269009925, 0.048570317558790974, 0.00609464066416931, 0.011462331640316927, 0.01879648037877668, 0.49312858708543167, 0.43910891036511446, 0.3218859829366292, 0.2133981076847053], "auc": 0.795}}, "direction": {"features": ["ret_13", "ret_58", "ret_245", "stretch", "flow58", "flow_13", "range_pos", "trend_dir", "eff58", "atr_ratio", "rv58", "entropy58"], "intercept": -0.0437486978581533, "coef": [-0.11840910625867032, -0.36718980421179725, 0.016856729862539076, 0.3366511938687739, 0.0038234423887827866, -0.00448698848297731, 0.018685933672275345, 0.355895761439751, -0.010063716637412996, -0.021113562487048567, 0.00934440689395216, -0.009264819630930947], "mean": [0.00018485050139582606, 0.0008219905804304158, 0.0030165623077182285, -0.008329054420881549, -0.01796403116872013, -0.0154606341709869, 0.0018932707220777356, 0.0005887213715791948, 0.14471899397918545, 1.1079935336524545, 0.0026082153342017198, 1.4345953778859413], "scale": [0.010713338891770018, 0.022936398362184345, 0.045504245471063146, 1.3459671525739745, 0.06350088322462911, 0.10838586081662312, 0.29078903808683393, 0.17684538022422192, 0.10420776894184045, 0.29998333853584414, 0.0016784166041870683, 0.1551209494255183], "wlo": [-0.03162426394164337, -0.06927714916667646, -0.1259676014146273, -3.0618197229831408, -0.19148315945755184, -0.2954995227913626, -0.4850171133181659, -0.4048653980333632, 0.002441204642753022, 0.588126509588145, 0.0006909063381420029, 0.9365048454266776], "whi": [0.0369286087721549, 0.07632157211595311, 0.16639576858962837, 3.146766657327815, 0.13343103945357546, 0.24609434083797926, 0.48901313643152583, 0.41635538260082333, 0.4537252086067998, 2.1466655422529377, 0.009747695504149155, 1.6027666425487497], "auc": 0.606}, "note": "Jupiter validated models. arrival=P(1% move within Hm). direction=P(up-first|resolved)."};
+document.getElementById('aTime').textContent = M.arrival['13'].auc;
+document.getElementById('aDir').textContent  = M.direction.auc;
+
+/* ================= rolling buffer + feature engine ================= */
+const CAP=1600, ALPHA=2/59, EDG=M.entropy_edges;
+const B={T:[],O:[],H:[],L:[],C:[],V:[],CNT:[],TKB:[],EMA:[],P5:[],P13:[],P30:[],P45:[],PUP:[]};
+let lastPx=null, prevPx=null, lastTick=0;
+const minK=t=>Math.floor(t/60000)*60000;
+const ln=Math.log, abs=Math.abs;
+function stdd(a){const n=a.length;if(n<2)return 0;let m=0;for(const x of a)m+=x;m/=n;let s=0;for(const x of a)s+=(x-m)*(x-m);return Math.sqrt(s/(n-1));}
+function sum(a){let s=0;for(const x of a)s+=x;return s;}
+
+function ingest(bar){ // {t,o,h,l,c,v,n,tb}  (closed bar)
+  const i=B.C.length;
+  B.T.push(bar.t);B.O.push(bar.o);B.H.push(bar.h);B.L.push(bar.l);B.C.push(bar.c);B.V.push(bar.v);B.CNT.push(bar.n);B.TKB.push(bar.tb);
+  B.EMA.push(i===0?bar.c:B.EMA[i-1]+ALPHA*(bar.c-B.EMA[i-1]));
+  const f = (i>=245)?score(i):{p5:null,p13:null,p30:null,p45:null,pup:null};
+  B.P5.push(f.p5);B.P13.push(f.p13);B.P30.push(f.p30);B.P45.push(f.p45);B.PUP.push(f.pup);
+  if(B.C.length>CAP) for(const k in B) B[k].shift();
+}
+function feats(i){
+  const C=B.C,H=B.H,L=B.L,V=B.V,TKB=B.TKB;
+  const ret=(k)=>ln(C[i]/C[i-k]);
+  // 58-window logrets, vol, entropy
+  let lr=[]; for(let j=i-57;j<=i;j++) lr.push(ln(C[j]/C[j-1]));
+  const rv58=stdd(lr);
+  let cnt=[0,0,0,0,0]; for(const r of lr){let b=4;if(r<=EDG[0])b=0;else if(r<=EDG[1])b=1;else if(r<=EDG[2])b=2;else if(r<=EDG[3])b=3;cnt[b]++;}
+  let ent=0; for(const k of cnt){if(k>0){const p=k/58;ent-=p*ln(p);}}
+  // ATR fast/slow
+  const TR=(j)=>Math.max(H[j]-L[j],abs(H[j]-C[j-1]),abs(L[j]-C[j-1]));
+  let tf=0; for(let j=i-57;j<=i;j++) tf+=TR(j); tf/=58;
+  let ts=0; for(let j=i-244;j<=i;j++) ts+=TR(j); ts/=245;
+  const atr_ratio=tf/(ts+1e-12);
+  // efficiency
+  let path=0; for(let j=i-57;j<=i;j++) path+=abs(C[j]-C[j-1]);
+  const eff58=abs(C[i]-C[i-58])/(path+1e-12);
+  // stretch
+  let cl=[]; for(let j=i-57;j<=i;j++) cl.push(C[j]);
+  const stretch=(C[i]-B.EMA[i])/(stdd(cl)+1e-12);
+  // flow
+  let nt58=0,vv58=0; for(let j=i-57;j<=i;j++){nt58+=2*TKB[j]-V[j];vv58+=V[j];}
+  let nt13=0,vv13=0; for(let j=i-12;j<=i;j++){nt13+=2*TKB[j]-V[j];vv13+=V[j];}
+  const flow58=nt58/(vv58+1e-12), flow_13=nt13/(vv13+1e-12);
+  // channel
+  let hh=-1e9,llv=1e9; for(let j=i-57;j<=i;j++){if(H[j]>hh)hh=H[j];if(L[j]<llv)llv=L[j];}
+  const range_pos=(C[i]-llv)/(hh-llv+1e-12)-0.5, bandwidth=(hh-llv)/(C[i]+1e-12);
+  const r13=ret(13), r58=ret(58), r245=ret(245);
+  const trend_dir=eff58*Math.sign(r58);
+  // session (MYT = UTC+8)
+  const hr=( new Date(B.T[i]).getUTCHours()+8 )%24;
+  const S={sess_Asia:(hr>=8&&hr<=15)?1:0,sess_EU:(hr>=16&&hr<=20)?1:0,
+           "sess_EU-US overlap":(hr>=21||hr<=0)?1:0,sess_US:(hr>=1&&hr<=4)?1:0};
+  return {ret_13:r13,ret_58:r58,ret_245:r245,stretch,flow58,flow_13,range_pos,trend_dir,
+          eff58,atr_ratio,rv58,entropy58:ent,bandwidth,
+          abs_flow58:abs(flow58),abs_ret13:abs(r13),abs_ret58:abs(r58),...S};
+}
+function applyModel(mo,F){
+  let z=mo.intercept;
+  for(let k=0;k<mo.features.length;k++){
+    let v=F[mo.features[k]];
+    if(mo.wlo){ if(v<mo.wlo[k])v=mo.wlo[k]; if(v>mo.whi[k])v=mo.whi[k]; }
+    z+=mo.coef[k]*((v-mo.mean[k])/mo.scale[k]);
+  }
+  return 1/(1+Math.exp(-z));
+}
+function score(i){
+  const F=feats(i);
+  return {p5:applyModel(M.arrival['5'],F),p13:applyModel(M.arrival['13'],F),
+          p30:applyModel(M.arrival['30'],F),p45:applyModel(M.arrival['45'],F),
+          pup:applyModel(M.direction,F),F};
+}
+
+/* ================= render ================= */
+const $=id=>document.getElementById(id);
+const fmtPx=p=>(+p).toFixed(7);
+const pct=x=>x==null?'—':(x*100).toFixed(0)+'%';
+function MYT(t){return new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',hour12:false,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function amberFill(el,p){el.style.width=(p*100)+'%';
+  const a=Math.min(1,0.25+p);el.style.background=`linear-gradient(90deg,rgba(255,178,77,${a}),rgba(255,150,60,${a}))`;}
+function volState(F){ if(!F)return['—','var(--dim)'];
+  const exp=F.atr_ratio>=1, trend=F.eff58>=M.eff58_median;
+  if(exp&&trend)return['MOMENTUM','var(--amber)'];
+  if(exp&&!trend)return['VOLATILE','var(--rose)'];
+  if(!exp&&trend)return['DRIFT','var(--violet)'];
+  return['CHOP','var(--dim)']; }
+
+function render(){ renderScores(); }   // full update on a new closed bar
+let _raf=0;
+function schedulePrice(){ if(_raf)return; _raf=requestAnimationFrame(()=>{_raf=0;renderPrice();drawChart();}); }
+
+function renderPrice(){
+  const n=B.C.length; if(!n)return;
+  const px=lastPx??B.C[n-1];
+  $('px').textContent=fmtPx(px);
+  $('myt').textContent='MYT '+MYT(B.T[n-1]);
+  const w=Math.min(1440,n); let hi=-1e9,lo=1e9;
+  for(let j=n-w;j<n;j++){if(B.H[j]>hi)hi=B.H[j];if(B.L[j]<lo)lo=B.L[j];}
+  if(px>hi)hi=px; if(px<lo)lo=px;
+  $('hi').textContent=fmtPx(hi);$('lo').textContent=fmtPx(lo);
+  const ref=B.C[Math.max(0,n-1440)]; const ch=(px-ref)/ref*100;
+  const ce=$('chg'); ce.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%'; ce.className='chg mono '+(ch>=0?'up':'down');
+  if(prevPx!=null){const d=px-prevPx;const te=$('tick');te.textContent=(d>=0?'+':'')+(d*1e7).toFixed(0)+'pt';te.className='v mono '+(d>=0?'up':'down');}
+}
+
+function renderScores(){
+  const n=B.C.length; if(!n)return;
+  renderPrice();
+  const p5=B.P5[n-1],p13=B.P13[n-1],p30=B.P30[n-1],p45=B.P45[n-1],pup=B.PUP[n-1];
+  const F=(n>=246)?feats(n-1):null;
+  const [stTxt,stCol]=volState(F); $('state').textContent=stTxt; $('state').style.color=stCol;
+  if(p13==null){drawChart();return;}
+  amberFill($('f5'),p5);amberFill($('f13'),p13);amberFill($('f30'),p30);amberFill($('f45'),p45);
+  $('v5').textContent=pct(p5);$('v13').textContent=pct(p13);$('v30').textContent=pct(p30);$('v45').textContent=pct(p45);
+  $('armTag').textContent = p13>=0.6?'\u25B2 ARMED — move imminent':(p13>=0.4?'\u25B2 arming':'\u00a0');
+
+  const conf=abs(pup-0.5), dirUp=pup>=0.5;
+  setOrb('orbL','pcL',p45,'var(--violet)');
+  setOrb('orbP','pcP',p13,'var(--amber)');
+  setOrb('orbA','pcA',Math.min(1,conf*2.2),dirUp?'var(--cyan)':'var(--rose)',pct(pup));
+  $('orbO').style.borderColor='var(--line)';
+
+  $('needle').style.left=(pup*100)+'%';
+  $('dirBig').textContent=(dirUp?'UP ':'DOWN ')+(dirUp?pct(pup):pct(1-pup));
+  $('dirBig').className='dirbig mono '+(dirUp?'up':'down');
+  const cband=conf>=0.12?'strong':(conf>=0.07?'moderate':'weak / near 50-50');
+  $('dirConf').textContent='confidence: '+cband;
+
+  const sg=$('signal'),s1=$('sig1'),s2=$('sig2'),pill=$('armpill');
+  sg.className='signal';
+  if(p13>=0.4 && conf>=0.07){
+    sg.classList.add(dirUp?'long':'short');
+    s1.textContent=(dirUp?'LONG bias':'SHORT bias');
+    s2.textContent='move likely ('+pct(p13)+' in 13m) · '+pct(dirUp?pup:1-pup)+' side-first · ~60% best-case';
+    pill.textContent=p13>=0.6?'ARMED':'ARMING'; pill.style.color='var(--amber)';
+  } else if(p13>=0.4){
+    sg.classList.add('armed');
+    s1.textContent='Move likely · direction unclear';
+    s2.textContent=pct(p13)+' a 1% move resolves in 13m, but side is ~50-50';
+    pill.textContent='ARMING'; pill.style.color='var(--amber)';
+  } else {
+    s1.textContent='Standby';
+    s2.textContent='low odds of a 1% move soon ('+pct(p13)+' in 13m)';
+    pill.textContent='QUIET'; pill.style.color='var(--dim)';
+  }
+  drawChart();
+}
+function setOrb(orb,pc,p,col,override){
+  const e=$(orb), v=$(pc);
+  const on=Math.min(1,Math.max(0,p));
+  e.style.borderColor= on>0.4?col:'var(--line)';
+  e.style.boxShadow= on>0.4?('0 0 '+(4+on*14)+'px '+col):'none';
+  e.style.color= on>0.4?col:'var(--dim)';
+  v.textContent= override??pct(p);
+}
+function drawChart(){
+  const cv=$('chart'),x=cv.getContext('2d');
+  const W=cv.width=cv.clientWidth*2, Hh=cv.height=280; x.clearRect(0,0,W,Hh);
+  const n=B.C.length; const m=Math.min(120,n); if(m<2)return;
+  const s=n-m; let mn=1e9,mx=-1e9;
+  for(let j=s;j<n;j++){if(B.L[j]<mn)mn=B.L[j];if(B.H[j]>mx)mx=B.H[j];}
+  if(lastPx){if(lastPx<mn)mn=lastPx;if(lastPx>mx)mx=lastPx;}
+  const pad=(mx-mn)*0.12||1e-6; mn-=pad;mx+=pad;
+  const X=j=>((j-s)/(m-1))*W, Y=p=>Hh-((p-mn)/(mx-mn))*Hh;
+  // arming shading
+  for(let j=s;j<n;j++){const p=B.P13[j]; if(p!=null&&p>=0.5){x.fillStyle='rgba(255,178,77,'+(0.05+(p-0.5)*0.28)+')';x.fillRect(X(j)-W/m/2,0,W/m,Hh);}}
+  // price line
+  x.lineWidth=2.2;x.strokeStyle='#cfd6ea';x.beginPath();
+  for(let j=s;j<n;j++){const xx=X(j),yy=Y(B.C[j]);j===s?x.moveTo(xx,yy):x.lineTo(xx,yy);} x.stroke();
+  // live dot
+  if(lastPx){x.fillStyle='#3fd6c4';x.beginPath();x.arc(W-3,Y(lastPx),5,0,7);x.fill();}
+  $('chTime').textContent=MYT(B.T[n-1]).split(', ')[1]||'';
+}
+
+/* ================= LIVE FEED (isolated from qubit-dashboard_v3 / HADES) ================= */
+const SYM='1000PEPEUSDT';
+let wsA=null,wsB=null,bingxTries=0,binanceTries=0,pullTimer=null,wd=null,booted=false;
+function feed(m,c){const e=$('feed');e.textContent=m;e.className='feedline'+(c?' '+c:'');}
+function badge(t,c){$('badge').className='badge'+(c?' '+c:'');$('badgeTxt').textContent=t;}
+function setPx(p){p=+p;if(!p)return;prevPx=lastPx;lastPx=p;lastTick=Date.now();schedulePrice();}
+
+async function gunzip(ab){ if(typeof ab==='string')return ab;
+  try{ if(window.DecompressionStream){const st=new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new TextDecoder().decode(await new Response(st).arrayBuffer());}}catch(e){} return null; }
+
+async function bootstrap(){
+  feed('loading 1m history…','connecting');
+  try{
+    const r=await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${SYM}&interval=1m&limit=1440`,{cache:'no-store'});
+    const d=await r.json(); if(!Array.isArray(d))throw 0;
+    for(const k in B)B[k].length=0;
+    const nowK=minK(Date.now());
+    for(const k of d){const t=minK(+k[0]); if(t>=nowK)continue;
+      ingest({t,o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],n:+k[8],tb:+k[9]});}
+    if(!B.C.length)throw 0;
+    lastPx=B.C[B.C.length-1];
+    feed('live · history loaded · '+B.C.length+' bars','ok'); render(); return true;
+  }catch(e){ feed('history load failed — retrying','bad'); return false; }
+}
+async function pullClosed(){
+  const want=minK(Date.now())-60000;
+  if(B.C.length && B.T[B.T.length-1]>=want)return;
+  try{
+    const r=await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${SYM}&interval=1m&limit=5`,{cache:'no-store'});
+    const d=await r.json(); if(!Array.isArray(d))throw 0;
+    const nowK=minK(Date.now()); let add=false;
+    for(const k of d){const t=minK(+k[0]);
+      if(t<nowK && (!B.C.length||t>B.T[B.T.length-1])){ingest({t,o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],n:+k[8],tb:+k[9]});add=true;}}
+    if(add){feed('live · '+liveSrc()+' · '+MYT(B.T[B.T.length-1]),'ok');render();}
+  }catch(e){feed('feed degraded — last close held','bad');}
+}
+function liveSrc(){return (wsA&&wsA.readyState===1)?'BingX':((wsB&&wsB.readyState===1)?'Binance':'REST');}
+function connectBingX(){
+  if(bingxTries>=4){connectBinance();return} bingxTries++;
+  let ws;try{ws=new WebSocket('wss://open-api-swap.bingx.com/swap-market');wsA=ws;ws.binaryType='arraybuffer';}catch(e){connectBinance();return}
+  const to=setTimeout(()=>{try{ws.close()}catch(e){}},9000);
+  ws.onopen=()=>{badge('Live','live');try{ws.send(JSON.stringify({id:'jupiter-'+Date.now(),reqType:'sub',dataType:'1000PEPE-USDT@ticker'}))}catch(e){}};
+  ws.onmessage=async ev=>{let txt=await gunzip(ev.data);if(txt===null)return;
+    if(txt==='Ping'){try{ws.send('Pong')}catch(e){}return}
+    let m;try{m=JSON.parse(txt)}catch(e){return}
+    if(m&&m.ping){try{ws.send(JSON.stringify({pong:m.ping}))}catch(e){}return}
+    if(m&&m.data){const c=m.data.c||m.data.lastPrice||m.data.close||m.data.p;if(c){clearTimeout(to);setPx(c);}}};
+  ws.onclose=()=>{clearTimeout(to);if(Date.now()-lastTick>10000)setTimeout(connectBingX,1600);};
+  ws.onerror=()=>{try{ws.close()}catch(e){}};
+}
+function connectBinance(){
+  if(binanceTries>=8)return; binanceTries++;
+  let ws;try{ws=new WebSocket('wss://fstream.binance.com/ws/1000pepeusdt@ticker');wsB=ws;}catch(e){return}
+  const to=setTimeout(()=>{try{ws.close()}catch(e){}},9000);
+  ws.onopen=()=>badge('Live','live');
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(m&&m.c){clearTimeout(to);setPx(m.c);}};
+  ws.onclose=()=>{clearTimeout(to);if(Date.now()-lastTick>10000)setTimeout(connectBinance,1800);};
+  ws.onerror=()=>{try{ws.close()}catch(e){}};
+}
+function reconnectPrice(){try{wsA&&wsA.close()}catch(e){}try{wsB&&wsB.close()}catch(e){}bingxTries=0;binanceTries=0;connectBingX();}
+
+async function start(){
+  if(booted)return; booted=true; badge('Connecting','connecting');
+  let ok=await bootstrap();
+  if(!ok){let t=0;await new Promise(res=>{const ri=setInterval(async()=>{if(await bootstrap()||++t>=5){clearInterval(ri);res();}},3000);});ok=B.C.length>0;}
+  if(!ok){badge('No feed','bad');feed('feed unavailable — check connection & reopen','bad');booted=false;return;}
+  badge('Live','live'); connectBingX();
+  if(pullTimer)clearInterval(pullTimer); pullTimer=setInterval(pullClosed,5000); pullClosed();
+  if(wd)clearInterval(wd); wd=setInterval(()=>{if(Date.now()-lastTick>20000){feed('reconnecting price…','connecting');reconnectPrice();}},15000);
+}
+// iOS freezes background tabs/sockets — pause then back-fill + reconnect on return
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(pullTimer)clearInterval(pullTimer);}
+  else{feed('resynced','connecting');if(pullTimer)clearInterval(pullTimer);pullTimer=setInterval(pullClosed,5000);pullClosed();reconnectPrice();}});
+window.addEventListener('resize',drawChart);
+start();
+</script>
+</body>
+</html>
